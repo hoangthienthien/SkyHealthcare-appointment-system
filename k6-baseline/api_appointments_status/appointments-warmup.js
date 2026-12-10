@@ -1,0 +1,46 @@
+import http from 'k6/http';
+import { check, sleep } from 'k6';
+
+export const options = {
+  vus: 1,
+  duration: '30s',
+};
+
+const baseUrl = __ENV.BASE_URL || 'http://localhost:8080';
+const token = __ENV.BASELINE_TOKEN;
+
+if (!token) {
+  throw new Error('Chưa đặt BASELINE_TOKEN trong PowerShell');
+}
+
+export default function () {
+  const response = http.get(
+    `${baseUrl}/api/appointments?status=COMPLETED&page=0&size=20`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+      timeout: '30s',
+    }
+  );
+
+  let body = null;
+
+  try {
+    body = response.json();
+  } catch (error) {
+    // Check bên dưới sẽ thất bại nếu response không phải JSON.
+  }
+
+  check(response, {
+    'HTTP 200 va response hop le': (r) =>
+      r.status === 200 &&
+      body?.code === 1000 &&
+      body?.result?.totalElements === 700000 &&
+      Array.isArray(body?.result?.items) &&
+      body.result.items.length === 20,
+  });
+
+  sleep(1);
+}
