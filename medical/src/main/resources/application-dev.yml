@@ -1,0 +1,17 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5435/medical_db
+    username: admin
+    password: password123
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    show-sql: true  # Khi dev thì bật lên để nhìn thấy câu SQL
+
+jwt:
+  secret: "S7UkIQCNjFmz2Xli43WcrFYvvvmZSRTJfe3KsGTm1hR"
+  expiration: 3600000        # 1 giờ
+  refresh-expiration: 604800000 # 7 ngày

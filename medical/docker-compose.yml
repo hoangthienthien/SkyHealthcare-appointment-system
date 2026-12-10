@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  postgres_db:
+    image: postgres:14.1-alpine
+    container_name: medical_postgres_container
+    shm_size: 256mb
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: medical_db
+    ports:
+      - "5435:5432"
+    volumes:
+      - medical_postgres_data:/var/lib/postgresql/data
+    restart: always
+
+volumes:
+  medical_postgres_data:
