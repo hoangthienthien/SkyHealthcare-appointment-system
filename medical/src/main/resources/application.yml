@@ -21,3 +21,10 @@ spring:
     enabled: true
     baseline-on-migrate: true
     locations: classpath:db/migration
+
+app:
+  booking:
+    strategy: optimistic # optimistic | pessimistic | atomic
+    optimistic:
+      max-retries: 10
+      base-backoff-ms: 15

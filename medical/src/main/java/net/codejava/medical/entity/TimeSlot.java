@@ -46,6 +46,7 @@ public class TimeSlot {
     @Column(name = "status", nullable = false, length = 12)
     private String status;
 
+    @Version
     @Column(name = "version", nullable = false)
     private Long version;
 
