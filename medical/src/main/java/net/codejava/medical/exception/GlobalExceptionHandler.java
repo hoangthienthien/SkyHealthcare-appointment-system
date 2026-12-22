@@ -1,8 +1,16 @@
 package net.codejava.medical.exception;
 
+import jakarta.persistence.LockTimeoutException;
+import jakarta.persistence.OptimisticLockException;
+import jakarta.persistence.PessimisticLockException;
+import lombok.extern.slf4j.Slf4j;
 import net.codejava.medical.common.ApiResponse;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -15,8 +23,10 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -144,15 +154,93 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolation(
+            DataIntegrityViolationException ex
+    ) {
+        String constraint = extractConstraintContext(ex);
+        log.warn("Data integrity violation detected (constraint={})", constraint, ex);
+
+        ErrorCode errorCode;
+        String message;
+
+        if (constraint.contains("uq_appointments_patient_slot_not_cancelled")) {
+            errorCode = ErrorCode.APPOINTMENT_ALREADY_EXISTS;
+            message = errorCode.getMessage();
+        } else if (constraint.contains("medical_records_appointment_id_key")) {
+            errorCode = ErrorCode.APPOINTMENT_NOT_COMPLETABLE;
+            message = "Lịch hẹn này đã có hồ sơ khám.";
+        } else if (constraint.contains("chk_time_slot_capacity")) {
+            errorCode = ErrorCode.TIME_SLOT_FULL;
+            message = errorCode.getMessage();
+        } else if (constraint.contains("uq_users_username")) {
+            errorCode = ErrorCode.DUPLICATE_USERNAME;
+            message = errorCode.getMessage();
+        } else if (constraint.contains("uq_users_email")) {
+            errorCode = ErrorCode.DUPLICATE_EMAIL;
+            message = errorCode.getMessage();
+        } else {
+            errorCode = ErrorCode.DATA_CONFLICT;
+            message = errorCode.getMessage();
+        }
+
+        return ResponseEntity
+                .status(errorCode.getHttpStatus())
+                .body(ApiResponse.error(errorCode.getCode(), message));
+    }
+
+    @ExceptionHandler({
+            ObjectOptimisticLockingFailureException.class,
+            OptimisticLockException.class
+    })
+    public ResponseEntity<ApiResponse<Void>> handleOptimisticLock(Exception ex) {
+        log.warn("Optimistic locking conflict: {}", ex.getMessage());
+        ErrorCode errorCode = ErrorCode.CONCURRENT_MODIFICATION;
+
+        return ResponseEntity
+                .status(errorCode.getHttpStatus())
+                .body(ApiResponse.error(errorCode.getCode(), errorCode.getMessage()));
+    }
+
+    @ExceptionHandler({
+            PessimisticLockingFailureException.class,
+            PessimisticLockException.class,
+            LockTimeoutException.class
+    })
+    public ResponseEntity<ApiResponse<Void>> handlePessimisticLock(Exception ex) {
+        log.warn("Pessimistic locking / deadlock / lock timeout conflict: {}", ex.getMessage());
+        ErrorCode errorCode = ErrorCode.RESOURCE_LOCKED;
+
+        return ResponseEntity
+                .status(errorCode.getHttpStatus())
+                .body(ApiResponse.error(errorCode.getCode(), errorCode.getMessage()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
+        log.error("Unhandled exception", ex);
         ErrorCode errorCode = ErrorCode.UNKNOWN_ERROR;
 
         return ResponseEntity
                 .status(errorCode.getHttpStatus())
                 .body(ApiResponse.error(
                         errorCode.getCode(),
-                        errorCode.getMessage() + ": " + ex.getMessage()
+                        errorCode.getMessage()
                 ));
+    }
+
+    private String extractConstraintContext(Throwable ex) {
+        StringBuilder context = new StringBuilder();
+        Throwable current = ex;
+        while (current != null) {
+            if (current instanceof ConstraintViolationException cve && cve.getConstraintName() != null) {
+                context.append(cve.getConstraintName()).append(' ');
+            }
+            if (current.getMessage() != null) {
+                context.append(current.getMessage()).append(' ');
+            }
+            current = current.getCause();
+        }
+        return context.toString().toLowerCase(Locale.ROOT);
     }
 }
