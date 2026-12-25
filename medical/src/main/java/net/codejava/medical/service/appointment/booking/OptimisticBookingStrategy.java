@@ -37,11 +37,11 @@ public class OptimisticBookingStrategy implements BookingStrategy {
     private final TimeSlotRepository timeSlotRepository;
     private final TransactionTemplate transactionTemplate;
 
-    @Value("${app.booking.optimistic.max-retries:10")
+    @Value("${app.booking.optimistic.max-retries:10}")
     private int maxRetries;
 
-    @Value("$app.booking.optimistic.base-backoff-ms:15")
-    private Long baseBackoffMs;
+    @Value("${app.booking.optimistic.base-backoff-ms:15}")
+    private long baseBackoffMs;
 
     @Override
     public CreateAppointmentResponse book(
