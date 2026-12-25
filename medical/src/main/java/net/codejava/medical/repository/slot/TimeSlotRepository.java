@@ -8,6 +8,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import java.util.Optional;
 
 import java.time.LocalDate;
 
@@ -49,6 +52,7 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot,Long> {
     );
 
 
+    //
     @Query(
             value = """
                     select new net.codejava.medical.dto.slot.TimeSlotItemResponse(
@@ -86,4 +90,14 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot,Long> {
             @Param("status") String status,
             Pageable pageable
     );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select ts from TimeSlot ts where ts.id = :id")
+    Optional<TimeSlot> findByIdForUpdate(@Param("id") Long id); 
+
+    // Vì sao KHÔNG DÙNG JOIN FETCH ts.doctor trong câu FOR UPDATE bởi vì nếu
+    // làm vậy thì PostgreSQL sẽ khóa luôn cả dòng bảng doctors !
+    //=> Nếu 2 bệnh nhân đặt 2 ca khám KHÁC NHAU của cùng 1 bác sĩ thì họ vô tình phải đứng chờ nhau vì bị khóa chung dòng doctors
+    
 }
+

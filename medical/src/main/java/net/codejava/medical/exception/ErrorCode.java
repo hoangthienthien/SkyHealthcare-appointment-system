@@ -54,6 +54,21 @@ public enum ErrorCode {
             "Lịch hẹn này không thể hoàn thành.",
             HttpStatus.CONFLICT
     ),
+    CONCURRENT_MODIFICATION(
+            1019,
+            "Dữ liệu đang được cập nhật bởi yêu cầu khác. Vui lòng thử lại.",
+            HttpStatus.CONFLICT
+    ),
+    RESOURCE_LOCKED(
+            1020,
+            "Hệ thống đang bận xử lý ca khám này. Vui lòng thử lại sau.",
+            HttpStatus.CONFLICT
+    ),
+    DATA_CONFLICT(
+            1021,
+            "Dữ liệu xung đột với ràng buộc hệ thống.",
+            HttpStatus.CONFLICT
+    ),
 
     // ===== LỖI HỆ THỐNG (9999) =====
     UNKNOWN_ERROR(9999, "Lỗi hệ thống không xác định.", HttpStatus.INTERNAL_SERVER_ERROR);
